@@ -1,0 +1,51 @@
+name: Bump Build Number
+
+# Increments the build number shown in the page footer (index.html, #appBuild)
+# every time something is merged/pushed to main. The version number (#appVersion)
+# is bumped manually.
+#
+# The commit made here uses GITHUB_TOKEN, which does not trigger further workflow
+# runs, so this cannot loop. The actor check below is an extra safeguard.
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bump-build
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Increment build number
+        id: bump
+        run: |
+          current=$(grep -oP '<span id="appBuild">\K[0-9]+(?=</span>)' index.html)
+          if [ -z "$current" ]; then
+            echo "Could not find build number in index.html" >&2
+            exit 1
+          fi
+          next=$((current + 1))
+          sed -i "s|<span id=\"appBuild\">${current}</span>|<span id=\"appBuild\">${next}</span>|" index.html
+          echo "build=${next}" >> "$GITHUB_OUTPUT"
+          echo "Build ${current} -> ${next}"
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "chore: bump build number to ${{ steps.bump.outputs.build }}"
+          git push origin HEAD:main

@@ -45,6 +45,13 @@ A modern, responsive interface for viewing Airbus CQ Line Pilot comments from [a
 2. **Static Site**: Holds the UI (`index.html`).
    - Host on GitHub Pages, Netlify, Vercel, or any static web host.
 
+### Versioning
+
+The page footer shows `Version X.Y.Z · Build N` (in `index.html`, `#appVersion` and `#appBuild`).
+
+- **Version**: bumped manually by editing `#appVersion` in `index.html`.
+- **Build**: bumped automatically. The `Bump Build Number` workflow (`.github/workflows/bump-build.yml`) runs on every push/merge to `main`, increments `#appBuild`, and commits the change back to `main`.
+
 ## 🛠️ Architecture
 
 The app acts as a smart proxy layer:
