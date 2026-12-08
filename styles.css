@@ -524,6 +524,12 @@
     align-items: center;
   }
 
+  .app-version {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
   .cache-status {
     font-size: 0.85rem;
     color: var(--muted);
