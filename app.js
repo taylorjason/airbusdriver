@@ -1039,24 +1039,12 @@ const loadPdfLibraries = async () => {
     await new Promise((resolve, reject) => {
       const script1 = document.createElement('script');
       script1.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-      script1.integrity = 'sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNougY+2EgL+z8HWdlNBvS9q1r6f6L2lj9G2V7nFdJK9FGF7slWvLl5KQ==';
+      script1.integrity = 'sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==';
       script1.crossOrigin = 'anonymous';
       script1.referrerPolicy = 'no-referrer';
       script1.onload = resolve;
       script1.onerror = reject;
       document.head.appendChild(script1);
-    });
-
-    // Load jsPDF AutoTable
-    await new Promise((resolve, reject) => {
-      const script2 = document.createElement('script');
-      script2.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js';
-      script2.integrity = 'sha512-8Bf/h9s+8vBZlR3Jxlkr3XJwn+5Ew7gHDRWM5bOvtB7bq0/HHtBcmWHVv7h5OiNGn+qYRlxYNiLfGSPLg+8lRw==';
-      script2.crossOrigin = 'anonymous';
-      script2.referrerPolicy = 'no-referrer';
-      script2.onload = resolve;
-      script2.onerror = reject;
-      document.head.appendChild(script2);
     });
 
     pdfLibrariesLoaded = true;
@@ -1094,7 +1082,8 @@ const exportToCsv = (entries) => {
 
   try {
     // Header
-    let csvContent = "Date,Content\n";
+    // Leading BOM so Excel detects UTF-8 correctly
+    let csvContent = "\uFEFFDate,Content\n";
 
     // Rows
     entries.forEach(entry => {
@@ -1114,6 +1103,7 @@ const exportToCsv = (entries) => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   } finally {
     // Reset flag after a short delay
     setTimeout(() => {
@@ -1233,6 +1223,20 @@ const exportToPdf = async (entries) => {
   }
 };
 
+// Entries currently shown in the list; used by the export buttons.
+let currentVisibleEntries = [];
+
+// Event delegation for export buttons (status bar HTML is replaced frequently)
+statusEl.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  if (btn.id === 'exportCsvBtn') {
+    exportToCsv(currentVisibleEntries);
+  } else if (btn.id === 'exportPdfBtn') {
+    exportToPdf(currentVisibleEntries);
+  }
+});
+
 const renderEntries = () => {
   const noResultsEl = document.getElementById('noResultsMessage');
   const noResultsTextEl = document.getElementById('noResultsText');
@@ -1263,16 +1267,9 @@ const renderEntries = () => {
     `;
   }
 
-  // Attach listeners to new buttons
-  const exportCsvBtn = document.getElementById('exportCsvBtn');
-  const exportPdfBtn = document.getElementById('exportPdfBtn');
-
-  if (exportCsvBtn) {
-    exportCsvBtn.addEventListener('click', () => exportToCsv(visibleEntries));
-  }
-  if (exportPdfBtn) {
-    exportPdfBtn.addEventListener('click', () => exportToPdf(visibleEntries));
-  }
+  // Export buttons are handled via delegation on statusEl (see below), so they
+  // keep working even if the status bar HTML is rewritten later.
+  currentVisibleEntries = visibleEntries;
 
   // Step 5: Handle no results
   if (visibleEntries.length === 0) {
